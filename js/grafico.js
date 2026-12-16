@@ -1,10 +1,10 @@
 // grafico.js
-// Disegna il grafico dell'andamento. Qui non si calcola nessuna media: i valori
-// arrivano già pronti dalla funzione "andamento" di calcoli.js.
+// Disegna il grafico della media ponderata. Qui non si calcola nessuna media:
+// i valori arrivano già pronti dalla funzione "andamento" di calcoli.js.
 //
 // Il disegno è in SVG, cioè un'immagine fatta di elementi (cerchi, linee, testi)
 // come una pagina HTML. La posizione (0, 0) è in alto a sinistra e y cresce
-// verso il BASSO: per questo i voti alti hanno una y piccola.
+// verso il BASSO: per questo le medie alte hanno una y piccola.
 
 const ALTEZZA = 240;
 // Spazio intorno al disegno, per i numeri a sinistra e le date in basso.
@@ -36,11 +36,12 @@ function meseAnno(data) {
 
 // Disegna il grafico dentro "contenitore".
 //   punti: il risultato di andamento(), con almeno un elemento
-//   valoreLode: serve a decidere fin dove arriva l'asse verticale
+//   valoreLode: serve a decidere fin dove può arrivare la scala verticale
 //   quandoScelto: funzione chiamata con la posizione dell'esame toccato
 function disegnaGrafico(contenitore, punti, valoreLode, quandoScelto) {
   const larghezza = contenitore.clientWidth;
-  const massimo = Math.max(30, valoreLode);
+  const medie = punti.map((punto) => punto.media);
+  const { minimo, massimo, tacche } = scalaGrafico(medie, valoreLode);
   const fondo = ALTEZZA - MARGINE.sotto;
   const destra = larghezza - MARGINE.destra;
 
@@ -49,18 +50,17 @@ function disegnaGrafico(contenitore, punti, valoreLode, quandoScelto) {
   const colonna = (destra - MARGINE.sinistra) / punti.length;
   const x = (i) => MARGINE.sinistra + colonna * (i + 0.5);
 
-  // Trasforma un voto in altezza: 18 sta sul fondo, il massimo in cima.
-  const y = (voto) => fondo - ((voto - 18) / (massimo - 18)) * (fondo - MARGINE.sopra);
+  // Trasforma un voto in altezza: il minimo sta sul fondo, il massimo in cima.
+  const y = (voto) =>
+    fondo - ((voto - minimo) / (massimo - minimo)) * (fondo - MARGINE.sopra);
 
   const svg = creaSvg("svg", { width: larghezza, height: ALTEZZA, "aria-hidden": "true" });
 
   // Linee orizzontali di riferimento con il loro numero.
-  const tacche = [18, 21, 24, 27, 30];
-  if (massimo >= 31) tacche.push(massimo);
   for (const voto of tacche) {
     svg.append(
       creaSvg("line", { class: "griglia", x1: MARGINE.sinistra, x2: destra, y1: y(voto), y2: y(voto) }),
-      creaTesto(MARGINE.sinistra - 8, y(voto) + 4, String(voto).replace(".", ","), "end")
+      creaTesto(MARGINE.sinistra - 8, y(voto) + 4, voto, "end")
     );
   }
 
@@ -82,9 +82,10 @@ function disegnaGrafico(contenitore, punti, valoreLode, quandoScelto) {
   const coordinate = punti.map((punto, i) => `${x(i)},${y(punto.media)}`).join(" ");
   svg.append(creaSvg("polyline", { class: "linea-media", points: coordinate }));
 
-  // I voti, un cerchio ciascuno.
+  // Un piccolo cerchio sulla linea per ogni esame: evidenziaPunto() ne decide
+  // il raggio "r". Con un solo esame la linea non si vede, ma il cerchio sì.
   punti.forEach((punto, i) => {
-    svg.append(creaSvg("circle", { class: "punto-voto", cx: x(i), cy: y(punto.valore), r: 5 }));
+    svg.append(creaSvg("circle", { class: "punto-media", cx: x(i), cy: y(punto.media) }));
   });
 
   // Sopra a tutto, colonne trasparenti: toccare una striscia intera
@@ -107,8 +108,8 @@ function disegnaGrafico(contenitore, punti, valoreLode, quandoScelto) {
 
 // Mette in evidenza un esame nel grafico già disegnato.
 function evidenziaPunto(contenitore, posizione) {
-  const cerchi = contenitore.querySelectorAll(".punto-voto");
-  cerchi.forEach((cerchio, i) => cerchio.setAttribute("r", i === posizione ? 7 : 5));
+  const cerchi = contenitore.querySelectorAll(".punto-media");
+  cerchi.forEach((cerchio, i) => cerchio.setAttribute("r", i === posizione ? 6 : 3.5));
 
   const x = cerchi[posizione].getAttribute("cx");
   const cursore = contenitore.querySelector(".cursore");

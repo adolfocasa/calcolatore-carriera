@@ -150,15 +150,28 @@ test("controllo dell'obiettivo", () => {
 test("l'andamento segue le date, non l'ordine di inserimento", () => {
   const punti = calcoli.andamento(esami, 30); // Fisica è di gennaio, Analisi di giugno
   assert.deepEqual(punti.map((punto) => punto.esame.nome), ["Fisica", "Analisi 1"]);
-  assert.deepEqual(punti.map((punto) => punto.valore), [24, 30]);
   quasiUguale(punti[0].media, 24);
   quasiUguale(punti[1].media, 27.6);
 });
 
 test("l'andamento usa il valore della lode", () => {
-  const ultimo = calcoli.andamento(esami, 32)[1];
-  assert.equal(ultimo.valore, 32);
-  quasiUguale(ultimo.media, 28.8);
+  quasiUguale(calcoli.andamento(esami, 32)[1].media, 28.8);
+});
+
+test("la scala del grafico si adatta alle medie", () => {
+  assert.deepEqual(calcoli.scalaGrafico([25, 25, 25.2, 25.6], 30), {
+    minimo: 24,
+    massimo: 27,
+    tacche: [24, 25, 26, 27],
+  });
+  // Con una scala ampia le tacche sono più distanziate.
+  assert.deepEqual(calcoli.scalaGrafico([18, 30], 30).tacche, [18, 20, 22, 24, 26, 28, 30]);
+});
+
+test("la scala del grafico non esce dai valori possibili", () => {
+  assert.deepEqual(calcoli.scalaGrafico([18], 30).tacche, [18, 19]);
+  assert.deepEqual(calcoli.scalaGrafico([30], 30).tacche, [29, 30]);
+  assert.equal(calcoli.scalaGrafico([32], 32).massimo, 32);
 });
 
 test("l'andamento esclude idoneità ed esami senza data", () => {

@@ -212,7 +212,7 @@ function scegliPunto(posizione) {
   trova("dettaglio-esame").replaceChildren(
     creaElemento("strong", "", esame.nome),
     document.createElement("br"), // va a capo dopo il nome
-    `${testoVoto(esame)}, media ${formatta(media)}, ${formattaData(esame.data)}`
+    `Media ${formatta(media)} (voto: ${testoVoto(esame)}), ${formattaData(esame.data)}`
   );
 
   // Agli estremi non si può andare oltre.

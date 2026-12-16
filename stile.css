@@ -7,7 +7,6 @@
   --bordo: #ccd6d6;
   --accento: #14525a;
   --errore: #a3271f;
-  --grafico-voto: #c2570c;
   --grafico-media: #0a7fa3;
 }
 
@@ -224,37 +223,6 @@ button.elimina {
 }
 
 /* --- Grafico --- */
-.legenda {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
-  margin: 0 0 0.5rem;
-  padding: 0;
-  list-style: none;
-  font-size: 0.9rem;
-}
-
-/* I segni della legenda: un cerchio per i voti, un trattino per la media. */
-.segno-voto,
-.segno-media {
-  display: inline-block;
-  vertical-align: middle;
-  margin-right: 0.25rem;
-}
-
-.segno-voto {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--grafico-voto);
-}
-
-.segno-media {
-  width: 18px;
-  height: 2px;
-  background: var(--grafico-media);
-}
-
 #grafico svg {
   display: block;
 }
@@ -280,11 +248,8 @@ button.elimina {
   stroke-linejoin: round;
 }
 
-/* Il contorno bianco stacca il punto dalla linea quando si sovrappongono. */
-.punto-voto {
-  fill: var(--grafico-voto);
-  stroke: var(--superficie);
-  stroke-width: 2;
+.punto-media {
+  fill: var(--grafico-media);
 }
 
 .area-tocco {

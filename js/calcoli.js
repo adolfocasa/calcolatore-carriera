@@ -99,15 +99,31 @@ function ordinaPerData(esami) {
 }
 
 // I dati del grafico: per ogni esame con voto e data, in ordine di tempo,
-// il valore del voto e la media ponderata raggiunta subito dopo quell'esame.
+// la media ponderata raggiunta subito dopo quell'esame.
 function andamento(esami, valoreLode) {
   const ordinati = ordinaPerData(esamiConVoto(esami).filter((esame) => esame.data));
   return ordinati.map((esame, i) => ({
     esame: esame,
-    valore: valoreVoto(esame, valoreLode),
     // slice(0, i + 1) prende gli esami dal primo fino a questo compreso.
     media: mediaPonderata(ordinati.slice(0, i + 1), valoreLode),
   }));
+}
+
+// Decide la scala verticale del grafico. Le medie cambiano poco: su una scala
+// da 18 a 30 sembrerebbero una linea piatta. Perciò la scala va da circa un voto
+// sotto la media più bassa a circa uno sopra la più alta, senza però uscire
+// dai valori possibili. "tacche" sono i numeri da scrivere a lato.
+function scalaGrafico(medie, valoreLode) {
+  const minimo = Math.max(18, Math.floor(Math.min(...medie)) - 1);
+  const massimo = Math.min(Math.max(30, valoreLode), Math.ceil(Math.max(...medie)) + 1);
+
+  // Una tacca per ogni voto, oppure più distanziate se sarebbero troppe.
+  const passo = Math.ceil((massimo - minimo) / 6);
+  const tacche = [];
+  for (let voto = minimo; voto <= massimo; voto += passo) {
+    tacche.push(voto);
+  }
+  return { minimo, massimo, tacche };
 }
 
 // Divide gli esami per anno di corso e restituisce un elenco di gruppi, ognuno
@@ -258,6 +274,7 @@ if (typeof module !== "undefined") {
     validaObiettivo,
     ordinaPerData,
     andamento,
+    scalaGrafico,
     raggruppaPerAnno,
     validaDatiImportati,
   };
