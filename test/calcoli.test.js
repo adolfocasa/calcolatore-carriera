@@ -91,3 +91,48 @@ test("controllo delle impostazioni", () => {
   assert.equal(calcoli.validaImpostazioni({ valoreLode: 30, obiettivoCfu: 0 }).length, 1);
   assert.equal(calcoli.validaImpostazioni({ valoreLode: NaN, obiettivoCfu: NaN }).length, 2);
 });
+
+// --- Obiettivo ---
+
+test("voto necessario per raggiungere la media voluta", () => {
+  assert.equal(calcoli.votoNecessario(esami, 30, 28, 30), 28.2); // (28×45 − 414) / 30
+  assert.equal(calcoli.votoNecessario(esami, 32, 28, 30), 27.6); // (28×45 − 432) / 30
+});
+
+test("voto necessario oltre 30 o sotto 18", () => {
+  assert.equal(calcoli.votoNecessario(esami, 30, 29, 15), 30.4);
+  assert.equal(calcoli.votoNecessario(esami, 30, 20, 15), 12.4);
+});
+
+test("se serve esattamente 30 il risultato non supera 30", () => {
+  assert.equal(calcoli.votoNecessario(esami, 30, 28.8, 15), 30);
+});
+
+test("senza voti serve proprio la media voluta", () => {
+  assert.equal(calcoli.votoNecessario([], 30, 27.6, 60), 27.6);
+  assert.equal(calcoli.votoNecessario([inglese], 30, 27.6, 60), 27.6);
+});
+
+test("il voto necessario è arrotondato per eccesso", () => {
+  // (28×22 − 414) / 7 = 28,857142... che diventa 28,86
+  assert.equal(calcoli.votoNecessario(esami, 30, 28, 7), 28.86);
+  // (27×24 − 414) / 9 = 26 esatto: resta 26
+  assert.equal(calcoli.votoNecessario(esami, 30, 27, 9), 26);
+  // (27×22 − 414) / 7 = 25,714285... : l'arrotondamento normale darebbe 25,71
+  assert.equal(calcoli.votoNecessario(esami, 30, 27, 7), 25.72);
+});
+
+test("media finale con un certo voto nei CFU rimasti", () => {
+  quasiUguale(calcoli.mediaFinale(esami, 30, 15, 30), 28.8);
+  quasiUguale(calcoli.mediaFinale(esami, 30, 15, 18), 22.8);
+  quasiUguale(calcoli.mediaFinale([], 30, 15, 25), 25);
+});
+
+test("controllo dell'obiettivo", () => {
+  assert.deepEqual(calcoli.validaObiettivo({ media: 27.5, cfu: 30 }, 30), []);
+  assert.deepEqual(calcoli.validaObiettivo({ media: 31, cfu: 30 }, 32), []);
+  assert.equal(calcoli.validaObiettivo({ media: 31, cfu: 30 }, 30).length, 1);
+  assert.equal(calcoli.validaObiettivo({ media: 17, cfu: 30 }, 30).length, 1);
+  assert.equal(calcoli.validaObiettivo({ media: 28, cfu: 0 }, 30).length, 1);
+  assert.equal(calcoli.validaObiettivo({ media: NaN, cfu: 1.5 }, 30).length, 2);
+});

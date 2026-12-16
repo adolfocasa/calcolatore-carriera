@@ -90,6 +90,7 @@ h2 {
 form {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  align-items: end; /* campi allineati anche se un'etichetta va a capo */
   gap: 0.9rem;
   padding: 1.25rem;
   border: 1px solid var(--bordo);
@@ -154,6 +155,19 @@ form {
 
 p.errori {
   margin-top: 1rem;
+}
+
+/* --- Risultato dell'obiettivo --- */
+#risultato-obiettivo {
+  margin: 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--bordo);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+#risultato-obiettivo.impossibile {
+  color: var(--errore);
 }
 
 /* --- Pulsanti --- */

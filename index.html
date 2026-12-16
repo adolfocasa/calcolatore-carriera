@@ -42,6 +42,26 @@
       Il browser non riesce a salvare i dati: chiudendo la pagina andranno persi.
     </p>
 
+    <!-- OBIETTIVO: il risultato viene calcolato e scritto da app.js -->
+    <section>
+      <h2>Obiettivo</h2>
+      <form id="modulo-obiettivo" novalidate>
+        <div class="campo">
+          <label for="media-voluta">Media ponderata da raggiungere</label>
+          <!-- type="text" permette di scrivere i decimali con la virgola -->
+          <input id="media-voluta" type="text" inputmode="decimal" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label for="cfu-rimasti">CFU con voto ancora da sostenere</label>
+          <input id="cfu-rimasti" type="number" inputmode="numeric" min="1" step="1">
+        </div>
+        <p id="nota-obiettivo" class="nota campo-largo"></p>
+        <ul id="errori-obiettivo" class="errori campo-largo" role="alert" hidden></ul>
+        <!-- aria-live fa leggere il nuovo risultato ai lettori di schermo -->
+        <p id="risultato-obiettivo" class="campo-largo" aria-live="polite"></p>
+      </form>
+    </section>
+
     <!-- MODULO: serve sia per aggiungere sia per modificare un esame.
          "novalidate" disattiva i messaggi del browser: usiamo i nostri. -->
     <section>

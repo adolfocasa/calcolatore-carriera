@@ -26,6 +26,8 @@ const casellaIdoneita = trova("idoneita");
 const casellaLode = trova("lode");
 const campoValoreLode = trova("valore-lode");
 const campoObiettivo = trova("obiettivo-cfu");
+const campoMediaVoluta = trova("media-voluta");
+const campoCfuRimasti = trova("cfu-rimasti");
 
 // --- Mostrare i dati ---
 
@@ -104,15 +106,73 @@ function mostraErrori(idElenco, errori) {
   elenco.hidden = errori.length === 0;
 }
 
+// Sceglie la frase da mostrare in base al voto medio necessario.
+function messaggioObiettivo(necessario) {
+  const { valoreLode } = dati.impostazioni;
+  const { cfu } = dati.obiettivo;
+
+  if (necessario > 30) {
+    const massima = mediaFinale(dati.esami, valoreLode, cfu, 30);
+    let messaggio =
+      `Obiettivo impossibile: servirebbe una media di ${formatta(necessario)}. ` +
+      `Con tutti 30 arriveresti a ${formatta(massima)}.`;
+    // Se la lode vale più di 30, con le lodi si potrebbe ancora farcela.
+    if (necessario <= valoreLode) {
+      messaggio += " Ci riusciresti solo prendendo delle lodi.";
+    }
+    return messaggio;
+  }
+
+  if (necessario <= 18) {
+    const minima = mediaFinale(dati.esami, valoreLode, cfu, 18);
+    return `Ti basta superare gli esami: anche con tutti 18 arriveresti a ${formatta(minima)}.`;
+  }
+
+  return `Devi prendere in media ${formatta(necessario)} nei prossimi ${cfu} CFU.`;
+}
+
+// Mostra il risultato dell'obiettivo. Con "conErrori" uguale a false gli errori
+// restano nascosti: serve mentre si sta ancora scrivendo.
+function mostraObiettivo(conErrori = true) {
+  const { valoreLode, obiettivoCfu } = dati.impostazioni;
+  const { media, cfu } = dati.obiettivo;
+  const risultato = trova("risultato-obiettivo");
+
+  const mancanti = cfuMancanti(cfuTotali(dati.esami), obiettivoCfu);
+  trova("nota-obiettivo").textContent =
+    `Non contare le idoneità. Per l'obiettivo di ${obiettivoCfu} CFU te ne mancano ${mancanti}.`;
+
+  const incompleto = media === null || cfu === null;
+  const errori = incompleto ? [] : validaObiettivo(dati.obiettivo, valoreLode);
+  mostraErrori("errori-obiettivo", conErrori ? errori : []);
+  risultato.classList.remove("impossibile");
+
+  if (incompleto || errori.length > 0) {
+    risultato.textContent = "Compila i due campi per sapere che voto medio ti serve.";
+    risultato.hidden = conErrori && errori.length > 0; // basta già l'errore
+    return;
+  }
+
+  const necessario = votoNecessario(dati.esami, valoreLode, media, cfu);
+  risultato.textContent = messaggioObiettivo(necessario);
+  risultato.classList.toggle("impossibile", necessario > 30);
+  risultato.hidden = false;
+}
+
 function aggiornaPagina() {
   mostraRiepilogo();
+  mostraObiettivo();
   mostraLista();
 }
 
-// Da chiamare dopo ogni cambiamento dei dati.
+// Salva i dati e, se non ci riesce, avvisa l'utente.
+function salva() {
+  trova("avviso-salvataggio").hidden = salvaDati(dati);
+}
+
+// Da chiamare dopo ogni cambiamento degli esami o delle impostazioni.
 function salvaEAggiorna() {
-  const riuscito = salvaDati(dati);
-  trova("avviso-salvataggio").hidden = riuscito;
+  salva();
   aggiornaPagina();
 }
 
@@ -209,6 +269,39 @@ trova("pulsante-annulla").addEventListener("click", azzeraModulo);
 casellaIdoneita.addEventListener("change", aggiornaCampiVoto);
 campoVoto.addEventListener("input", aggiornaCampiVoto);
 
+// --- Obiettivo ---
+
+// Legge un numero da un campo: null se è vuoto. Accetta anche la virgola,
+// che JavaScript non riconosce: per lui i decimali si scrivono col punto.
+function leggiNumero(campo) {
+  const testo = campo.value.trim();
+  return testo === "" ? null : Number(testo.replace(",", "."));
+}
+
+function leggiObiettivo() {
+  dati.obiettivo = {
+    media: leggiNumero(campoMediaVoluta),
+    cfu: leggiNumero(campoCfuRimasti),
+  };
+}
+
+for (const campo of [campoMediaVoluta, campoCfuRimasti]) {
+  // "input" scatta a ogni tasto: aggiorna il risultato senza mostrare errori,
+  // altrimenti scrivendo "28" apparirebbe un errore già dopo il "2".
+  campo.addEventListener("input", () => {
+    leggiObiettivo();
+    salva();
+    mostraObiettivo(false);
+  });
+  // "change" scatta quando si esce dal campo: ora gli errori si possono mostrare.
+  campo.addEventListener("change", () => mostraObiettivo());
+}
+
+// Premendo Invio la pagina non deve ricaricarsi.
+trova("modulo-obiettivo").addEventListener("submit", (evento) => {
+  evento.preventDefault();
+});
+
 // --- Impostazioni ---
 
 function cambiaImpostazioni() {
@@ -236,5 +329,8 @@ trova("modulo-impostazioni").addEventListener("submit", (evento) => {
 
 campoValoreLode.value = dati.impostazioni.valoreLode;
 campoObiettivo.value = dati.impostazioni.obiettivoCfu;
+// Se l'obiettivo non è mai stato inserito (null) i campi restano vuoti.
+campoMediaVoluta.value = String(dati.obiettivo.media ?? "").replace(".", ",");
+campoCfuRimasti.value = dati.obiettivo.cfu ?? "";
 azzeraModulo(); // alcuni browser ricordano ciò che era scritto nei campi
 aggiornaPagina();

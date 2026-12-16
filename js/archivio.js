@@ -12,6 +12,7 @@ function datiIniziali() {
   return {
     esami: [],
     impostazioni: { valoreLode: 30, obiettivoCfu: 180 },
+    obiettivo: { media: null, cfu: null }, // null = non ancora inserito
   };
 }
 
@@ -28,6 +29,7 @@ function caricaDati() {
       // I "..." copiano i valori: prima quelli iniziali, poi quelli salvati,
       // che li sostituiscono quando ci sono.
       impostazioni: { ...iniziali.impostazioni, ...salvati.impostazioni },
+      obiettivo: { ...iniziali.obiettivo, ...salvati.obiettivo },
     };
   } catch (errore) {
     console.warn("Dati salvati non leggibili, riparto da zero.", errore);

@@ -61,6 +61,30 @@ function cfuMancanti(totali, obiettivo) {
   return Math.max(0, obiettivo - totali);
 }
 
+// La media ponderata a cui si arriva prendendo "votoMedio" in tutti i CFU rimasti.
+function mediaFinale(esami, valoreLode, cfuRimasti, votoMedio) {
+  const cfuConVoto = cfuTotali(esamiConVoto(esami));
+  // "?? 0": se non c'è ancora nessun voto la media è null, e qui vale 0.
+  const sommaAttuale = (mediaPonderata(esami, valoreLode) ?? 0) * cfuConVoto;
+  return (sommaAttuale + votoMedio * cfuRimasti) / (cfuConVoto + cfuRimasti);
+}
+
+// Il voto medio da prendere nei CFU rimasti per arrivare a "mediaVoluta".
+// È la formula della media ponderata, risolta rispetto al voto che non conosciamo.
+// Il risultato può essere più di 30 (impossibile) o meno di 18 (basta il minimo):
+// sta a chi usa la funzione decidere cosa dire.
+function votoNecessario(esami, valoreLode, mediaVoluta, cfuRimasti) {
+  const cfuConVoto = cfuTotali(esamiConVoto(esami));
+  const sommaAttuale = (mediaPonderata(esami, valoreLode) ?? 0) * cfuConVoto;
+  const sommaVoluta = mediaVoluta * (cfuConVoto + cfuRimasti);
+  const voto = (sommaVoluta - sommaAttuale) / cfuRimasti;
+
+  // Arrotonda per eccesso a 2 decimali: per difetto si potrebbe mancare
+  // l'obiettivo di poco. Togliere 0.000001 elimina i piccolissimi errori dei
+  // decimali, che altrimenti trasformerebbero per esempio 27,6 in 27,61.
+  return Math.ceil(voto * 100 - 0.000001) / 100;
+}
+
 // Controlla un esame e restituisce l'elenco degli errori trovati.
 // Se l'elenco è vuoto, l'esame è valido.
 function validaEsame(esame) {
@@ -100,6 +124,20 @@ function validaImpostazioni(impostazioni) {
   return errori;
 }
 
+// Controlla la media da raggiungere e i CFU rimasti, come le funzioni precedenti.
+function validaObiettivo(obiettivo, valoreLode) {
+  const errori = [];
+
+  if (!Number.isFinite(obiettivo.media) || obiettivo.media < 18 || obiettivo.media > valoreLode) {
+    errori.push(`La media da raggiungere deve essere un numero da 18 a ${valoreLode}.`);
+  }
+  if (!Number.isInteger(obiettivo.cfu) || obiettivo.cfu <= 0) {
+    errori.push("I CFU da sostenere devono essere un numero intero maggiore di 0.");
+  }
+
+  return errori;
+}
+
 // Nel browser le funzioni qui sopra sono già visibili agli altri script.
 // Node.js (che usiamo per i test) vuole invece un elenco di ciò che il file
 // mette a disposizione. "module" esiste solo in Node, quindi prima controlliamo.
@@ -113,5 +151,8 @@ if (typeof module !== "undefined") {
     cfuMancanti,
     validaEsame,
     validaImpostazioni,
+    mediaFinale,
+    votoNecessario,
+    validaObiettivo,
   };
 }
