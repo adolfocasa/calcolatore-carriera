@@ -16,10 +16,19 @@ const dati = caricaDati();
 // L'id dell'esame che si sta modificando, oppure null se si sta aggiungendo.
 let idInModifica = null;
 
+// L'ultimo anno di corso usato: il modulo lo ripropone per l'esame successivo.
+let ultimoAnno = "";
+
+// I punti del grafico e la posizione di quello scelto.
+let puntiGrafico = [];
+let puntoScelto = 0;
+
 // --- Elementi della pagina usati più volte ---
 
 const moduloEsame = trova("modulo-esame");
 const campoNome = trova("nome");
+const campoData = trova("data");
+const campoAnno = trova("anno");
 const campoCfu = trova("cfu");
 const campoVoto = trova("voto");
 const casellaIdoneita = trova("idoneita");
@@ -36,6 +45,15 @@ const campoCfuRimasti = trova("cfu-rimasti");
 function formatta(numero) {
   if (numero === null) return "–";
   return numero.toLocaleString("it-IT", { maximumFractionDigits: 2 });
+}
+
+// "2026-01-20" diventa "20 gen 2026".
+function formattaData(data) {
+  return new Date(`${data}T00:00:00`).toLocaleDateString("it-IT", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function mostraRiepilogo() {
@@ -65,6 +83,14 @@ function testoVoto(esame) {
   return esame.lode ? "30 e lode" : String(esame.voto);
 }
 
+// La seconda riga di ogni esame: CFU, data e ciò che resta da completare.
+function descrizioneEsame(esame) {
+  const parti = [`${esame.cfu} CFU`];
+  parti.push(esame.data ? formattaData(esame.data) : "data mancante");
+  if (!esame.anno) parti.push("anno mancante");
+  return parti.join(", ");
+}
+
 // Crea la riga della lista per un esame, con i suoi due pulsanti.
 function creaRiga(esame) {
   const riga = document.createElement("li");
@@ -72,7 +98,7 @@ function creaRiga(esame) {
   const testo = creaElemento("div", "esame-testo", "");
   testo.append(
     creaElemento("div", "esame-nome", esame.nome),
-    creaElemento("div", "esame-cfu", `${esame.cfu} CFU`)
+    creaElemento("div", "esame-cfu", descrizioneEsame(esame))
   );
 
   // aria-label dice ai lettori di schermo a quale esame si riferisce il pulsante.
@@ -93,9 +119,27 @@ function creaRiga(esame) {
   return riga;
 }
 
+// Crea un gruppo della lista: il titolo con CFU e media, e sotto gli esami.
+function creaGruppo(gruppo) {
+  const sezione = document.createElement("section");
+
+  const nome = gruppo.anno === null ? "Da completare" : `${gruppo.anno}° anno`;
+  const media = mediaPonderata(gruppo.esami, dati.impostazioni.valoreLode);
+  const riassunto = `${cfuTotali(gruppo.esami)} CFU, media ${formatta(media)}`;
+
+  const titolo = creaElemento("h3", "titolo-anno", nome);
+  titolo.append(" ", creaElemento("span", "", riassunto));
+
+  const elenco = document.createElement("ul");
+  elenco.append(...gruppo.esami.map(creaRiga));
+
+  sezione.append(titolo, elenco);
+  return sezione;
+}
+
 function mostraLista() {
-  // replaceChildren toglie le righe vecchie e inserisce quelle nuove.
-  trova("lista-esami").replaceChildren(...dati.esami.map(creaRiga));
+  // replaceChildren toglie i gruppi vecchi e inserisce quelli nuovi.
+  trova("lista-esami").replaceChildren(...raggruppaPerAnno(dati.esami).map(creaGruppo));
   trova("lista-vuota").hidden = dati.esami.length > 0;
 }
 
@@ -159,9 +203,59 @@ function mostraObiettivo(conErrori = true) {
   risultato.hidden = false;
 }
 
+// Sceglie un esame del grafico e ne scrive i dettagli sotto.
+function scegliPunto(posizione) {
+  puntoScelto = posizione;
+  evidenziaPunto(trova("grafico"), posizione);
+
+  const { esame, media } = puntiGrafico[posizione];
+  trova("dettaglio-esame").replaceChildren(
+    creaElemento("strong", "", esame.nome),
+    document.createElement("br"), // va a capo dopo il nome
+    `${testoVoto(esame)}, media ${formatta(media)}, ${formattaData(esame.data)}`
+  );
+
+  // Agli estremi non si può andare oltre.
+  trova("esame-precedente").disabled = posizione === 0;
+  trova("esame-successivo").disabled = posizione === puntiGrafico.length - 1;
+}
+
+function mostraGrafico() {
+  const { valoreLode } = dati.impostazioni;
+  puntiGrafico = andamento(dati.esami, valoreLode);
+
+  // Quanti esami con voto restano fuori dal grafico perché non hanno la data.
+  const senzaData = dati.esami.filter((esame) => esame.tipo === "voto" && !esame.data).length;
+  const avviso = trova("avviso-grafico");
+  if (senzaData > 0) {
+    avviso.textContent = `Esami non presenti nel grafico perché senza data: ${senzaData}. Aggiungila con "Modifica".`;
+  } else {
+    avviso.textContent = "Il grafico apparirà quando avrai inserito un esame con voto.";
+  }
+  avviso.hidden = senzaData === 0 && puntiGrafico.length > 0;
+
+  trova("riquadro-grafico").hidden = puntiGrafico.length === 0;
+  if (puntiGrafico.length === 0) return;
+
+  disegnaGrafico(trova("grafico"), puntiGrafico, valoreLode, scegliPunto);
+  scegliPunto(puntiGrafico.length - 1); // all'inizio mostra l'esame più recente
+}
+
+trova("esame-precedente").addEventListener("click", () => scegliPunto(puntoScelto - 1));
+trova("esame-successivo").addEventListener("click", () => scegliPunto(puntoScelto + 1));
+
+// Il grafico è disegnato su misura: se la larghezza cambia (per esempio
+// ruotando il telefono) va ridisegnato, mantenendo l'esame scelto.
+window.addEventListener("resize", () => {
+  if (puntiGrafico.length === 0) return;
+  disegnaGrafico(trova("grafico"), puntiGrafico, dati.impostazioni.valoreLode, scegliPunto);
+  scegliPunto(puntoScelto);
+});
+
 function aggiornaPagina() {
   mostraRiepilogo();
   mostraObiettivo();
+  mostraGrafico();
   mostraLista();
 }
 
@@ -193,6 +287,8 @@ function leggiModulo() {
   const conVoto = !casellaIdoneita.checked;
   return {
     nome: campoNome.value.trim(),
+    data: campoData.value, // già nel formato "2026-01-20"
+    anno: Number(campoAnno.value),
     cfu: Number(campoCfu.value), // i campi danno testo: Number lo converte
     tipo: conVoto ? "voto" : "idoneita",
     voto: conVoto ? Number(campoVoto.value) : null,
@@ -204,6 +300,7 @@ function leggiModulo() {
 function azzeraModulo() {
   idInModifica = null;
   moduloEsame.reset();
+  campoAnno.value = ultimoAnno;
   aggiornaCampiVoto();
   mostraErrori("errori-esame", []);
   trova("titolo-modulo").textContent = "Aggiungi un esame";
@@ -217,6 +314,8 @@ function iniziaModifica(esame) {
   idInModifica = esame.id;
 
   campoNome.value = esame.nome;
+  campoData.value = esame.data ?? "";
+  campoAnno.value = esame.anno ?? "";
   campoCfu.value = esame.cfu;
   casellaIdoneita.checked = esame.tipo === "idoneita";
   campoVoto.value = esame.voto ?? ""; // "??": se voto è null usa il testo vuoto
@@ -260,6 +359,7 @@ moduloEsame.addEventListener("submit", (evento) => {
     dati.esami = dati.esami.map((altro) => (altro.id === esame.id ? esame : altro));
   }
 
+  ultimoAnno = String(esame.anno);
   azzeraModulo();
   salvaEAggiorna();
   campoNome.focus({ preventScroll: true });
@@ -325,12 +425,84 @@ trova("modulo-impostazioni").addEventListener("submit", (evento) => {
   evento.preventDefault();
 });
 
+// Scrive nei campi di obiettivo e impostazioni i valori contenuti in "dati".
+function riempiCampi() {
+  campoValoreLode.value = dati.impostazioni.valoreLode;
+  campoObiettivo.value = dati.impostazioni.obiettivoCfu;
+  mostraErrori("errori-impostazioni", []);
+  // Se l'obiettivo non è mai stato inserito (null) i campi restano vuoti.
+  campoMediaVoluta.value = String(dati.obiettivo.media ?? "").replace(".", ",");
+  campoCfuRimasti.value = dati.obiettivo.cfu ?? "";
+}
+
+// --- Esporta e importa ---
+
+// Il nome del file contiene la data di oggi: carriera-2026-01-20.json
+function nomeFile() {
+  const oggi = new Date();
+  // I mesi partono da 0, quindi +1. padStart aggiunge lo zero: "1" diventa "01".
+  const mese = String(oggi.getMonth() + 1).padStart(2, "0");
+  const giorno = String(oggi.getDate()).padStart(2, "0");
+  return `carriera-${oggi.getFullYear()}-${mese}-${giorno}.json`;
+}
+
+function esporta() {
+  // Un Blob è un file che esiste solo in memoria. Per scaricarlo si crea un
+  // link temporaneo che punta al Blob e lo si "clicca" dal codice.
+  const file = new Blob([creaTestoEsportazione(dati)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = nomeFile();
+  link.click();
+  // Dopo un minuto il download è partito di sicuro: si libera la memoria.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+// "async" permette di usare "await", cioè di aspettare che il file sia letto.
+async function importa(file) {
+  const esito = trova("esito-importazione");
+  esito.hidden = true;
+
+  let risultato;
+  try {
+    risultato = leggiTestoImportato(await file.text());
+  } catch (errore) {
+    risultato = { errori: ["Non riesco ad aprire il file."], dati: null };
+  }
+
+  // Con molti errori bastano i primi 5 per capire il problema.
+  const errori = risultato.errori.slice(0, 5);
+  const altri = risultato.errori.length - errori.length;
+  if (altri > 0) errori.push(`Altri errori: ${altri}.`);
+  mostraErrori("errori-importazione", errori);
+  if (errori.length > 0) return; // i dati attuali restano come sono
+
+  const nuovi = risultato.dati;
+  const domanda =
+    `Sostituire gli esami attuali (${dati.esami.length}) con quelli del file (${nuovi.esami.length})? ` +
+    "Cambieranno anche obiettivo e impostazioni. L'operazione non si può annullare.";
+  if (!confirm(domanda)) return;
+
+  Object.assign(dati, nuovi); // copia i nuovi valori dentro "dati"
+  ultimoAnno = "";
+  azzeraModulo();
+  riempiCampi();
+  salvaEAggiorna();
+  esito.textContent = `Importazione completata. Esami: ${dati.esami.length}.`;
+  esito.hidden = false;
+}
+
+const campoFile = trova("file-importato");
+trova("pulsante-esporta").addEventListener("click", esporta);
+trova("pulsante-importa").addEventListener("click", () => campoFile.click());
+campoFile.addEventListener("change", async () => {
+  if (campoFile.files.length === 0) return;
+  await importa(campoFile.files[0]);
+  campoFile.value = ""; // così si può scegliere di nuovo lo stesso file
+});
+
 // --- Avvio: si esegue una volta, quando la pagina si apre ---
 
-campoValoreLode.value = dati.impostazioni.valoreLode;
-campoObiettivo.value = dati.impostazioni.obiettivoCfu;
-// Se l'obiettivo non è mai stato inserito (null) i campi restano vuoti.
-campoMediaVoluta.value = String(dati.obiettivo.media ?? "").replace(".", ",");
-campoCfuRimasti.value = dati.obiettivo.cfu ?? "";
+riempiCampi();
 azzeraModulo(); // alcuni browser ricordano ciò che era scritto nei campi
 aggiornaPagina();

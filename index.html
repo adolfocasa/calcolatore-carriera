@@ -62,6 +62,25 @@
       </form>
     </section>
 
+    <!-- ANDAMENTO: il grafico viene disegnato da grafico.js -->
+    <section>
+      <h2>Andamento</h2>
+      <p id="avviso-grafico" class="nota"></p>
+      <div id="riquadro-grafico" class="riquadro">
+        <ul class="legenda">
+          <li><span class="segno-voto"></span> Voto</li>
+          <li><span class="segno-media"></span> Media ponderata</li>
+        </ul>
+        <div id="grafico"></div>
+        <!-- Con i pulsanti si scorrono gli esami anche da tastiera -->
+        <div class="scorri-esami">
+          <button type="button" id="esame-precedente" aria-label="Esame precedente">←</button>
+          <p id="dettaglio-esame" aria-live="polite"></p>
+          <button type="button" id="esame-successivo" aria-label="Esame successivo">→</button>
+        </div>
+      </div>
+    </section>
+
     <!-- MODULO: serve sia per aggiungere sia per modificare un esame.
          "novalidate" disattiva i messaggi del browser: usiamo i nostri. -->
     <section>
@@ -70,6 +89,22 @@
         <div class="campo campo-largo">
           <label for="nome">Nome</label>
           <input id="nome" type="text" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label for="data">Data</label>
+          <input id="data" type="date">
+        </div>
+        <div class="campo">
+          <label for="anno">Anno di corso</label>
+          <select id="anno">
+            <option value="">Scegli</option>
+            <option value="1">1° anno</option>
+            <option value="2">2° anno</option>
+            <option value="3">3° anno</option>
+            <option value="4">4° anno</option>
+            <option value="5">5° anno</option>
+            <option value="6">6° anno</option>
+          </select>
         </div>
         <div class="campo">
           <label for="cfu">CFU</label>
@@ -95,11 +130,11 @@
       </form>
     </section>
 
-    <!-- LISTA: le righe vengono create in app.js -->
+    <!-- LISTA: i gruppi per anno e le righe vengono creati in app.js -->
     <section>
       <h2>Esami</h2>
       <p id="lista-vuota">Non hai ancora inserito esami. Aggiungi il primo dal modulo qui sopra.</p>
-      <ul id="lista-esami"></ul>
+      <div id="lista-esami"></div>
     </section>
 
     <!-- IMPOSTAZIONI: si applicano appena si cambia un valore -->
@@ -118,11 +153,28 @@
         <ul id="errori-impostazioni" class="errori campo-largo" role="alert" hidden></ul>
       </form>
     </section>
+
+    <!-- ESPORTA E IMPORTA -->
+    <section>
+      <h2>I tuoi dati</h2>
+      <div class="riquadro">
+        <p class="nota">I dati restano solo in questo browser. Esportali in un file per conservarne una copia o spostarli su un altro dispositivo.</p>
+        <div class="pulsanti">
+          <button type="button" id="pulsante-esporta">Esporta</button>
+          <button type="button" id="pulsante-importa">Importa</button>
+        </div>
+        <!-- Il campo file resta nascosto: lo apre il pulsante Importa -->
+        <input id="file-importato" type="file" accept=".json,application/json" hidden>
+        <ul id="errori-importazione" class="errori" role="alert" hidden></ul>
+        <p id="esito-importazione" aria-live="polite" hidden></p>
+      </div>
+    </section>
   </main>
 
-  <!-- L'ordine conta: app.js usa le funzioni degli altri due file -->
+  <!-- L'ordine conta: app.js usa le funzioni degli altri file -->
   <script src="js/calcoli.js"></script>
   <script src="js/archivio.js"></script>
+  <script src="js/grafico.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

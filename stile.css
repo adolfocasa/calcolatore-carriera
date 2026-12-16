@@ -7,6 +7,8 @@
   --bordo: #ccd6d6;
   --accento: #14525a;
   --errore: #a3271f;
+  --grafico-voto: #c2570c;
+  --grafico-media: #0a7fa3;
 }
 
 /* Larghezza e altezza comprendono anche bordo e spazio interno. */
@@ -92,10 +94,20 @@ form {
   grid-template-columns: 1fr 1fr;
   align-items: end; /* campi allineati anche se un'etichetta va a capo */
   gap: 0.9rem;
+}
+
+/* Il riquadro bianco dei moduli, usato anche per il grafico e i dati. */
+form,
+.riquadro {
   padding: 1.25rem;
   border: 1px solid var(--bordo);
   border-radius: 10px;
   background: var(--superficie);
+}
+
+/* Permette ai campi di restringersi: senza, la data sborda sull'iPhone. */
+.campo {
+  min-width: 0;
 }
 
 .campo-largo {
@@ -109,7 +121,8 @@ form {
 }
 
 /* 1rem (16px) evita che l'iPhone ingrandisca la pagina toccando un campo. */
-.campo input {
+.campo input,
+.campo select {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.7rem;
@@ -210,13 +223,136 @@ button.elimina {
   outline-offset: 2px;
 }
 
+/* --- Grafico --- */
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+/* I segni della legenda: un cerchio per i voti, un trattino per la media. */
+.segno-voto,
+.segno-media {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 0.25rem;
+}
+
+.segno-voto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--grafico-voto);
+}
+
+.segno-media {
+  width: 18px;
+  height: 2px;
+  background: var(--grafico-media);
+}
+
+#grafico svg {
+  display: block;
+}
+
+/* Negli SVG il colore si imposta con fill (interno) e stroke (contorno). */
+#grafico text {
+  fill: var(--testo-tenue);
+  font-size: 12px;
+}
+
+.griglia {
+  stroke: #e1e8e8;
+}
+
+.cursore {
+  stroke: #82949a;
+}
+
+.linea-media {
+  fill: none;
+  stroke: var(--grafico-media);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Il contorno bianco stacca il punto dalla linea quando si sovrappongono. */
+.punto-voto {
+  fill: var(--grafico-voto);
+  stroke: var(--superficie);
+  stroke-width: 2;
+}
+
+.area-tocco {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.scorri-esami {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+/* Spazio per tre righe: così la pagina non "salta" cambiando esame. */
+.scorri-esami p {
+  flex: 1;
+  min-width: 0;
+  min-height: 4.5em;
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.scorri-esami button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+#avviso-grafico:not([hidden]) {
+  margin-bottom: 0.75rem;
+}
+
+/* --- I tuoi dati --- */
+.riquadro > .pulsanti {
+  margin-top: 0.9rem;
+}
+
+#errori-importazione,
+#esito-importazione {
+  margin: 0.9rem 0 0;
+}
+
 /* --- Lista degli esami --- */
 #lista-vuota {
   margin: 0;
   color: var(--testo-tenue);
 }
 
-#lista-esami {
+.titolo-anno {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 1rem;
+  margin: 1.5rem 0 0;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--accento);
+  font-size: 1rem;
+}
+
+.titolo-anno span {
+  color: var(--testo-tenue);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+#lista-esami ul {
   margin: 0;
   padding: 0;
   list-style: none;

@@ -85,12 +85,74 @@ function votoNecessario(esami, valoreLode, mediaVoluta, cfuRimasti) {
   return Math.ceil(voto * 100 - 0.000001) / 100;
 }
 
+// Restituisce una copia degli esami dal più vecchio al più recente.
+// Le date sono scritte come "2026-01-20" (anno-mese-giorno), quindi l'ordine
+// alfabetico coincide con quello del calendario. A parità di data, sort lascia
+// gli esami nell'ordine in cui erano. Chi non ha la data finisce all'inizio.
+function ordinaPerData(esami) {
+  return [...esami].sort((a, b) => {
+    const dataA = a.data ?? "";
+    const dataB = b.data ?? "";
+    if (dataA === dataB) return 0;
+    return dataA < dataB ? -1 : 1;
+  });
+}
+
+// I dati del grafico: per ogni esame con voto e data, in ordine di tempo,
+// il valore del voto e la media ponderata raggiunta subito dopo quell'esame.
+function andamento(esami, valoreLode) {
+  const ordinati = ordinaPerData(esamiConVoto(esami).filter((esame) => esame.data));
+  return ordinati.map((esame, i) => ({
+    esame: esame,
+    valore: valoreVoto(esame, valoreLode),
+    // slice(0, i + 1) prende gli esami dal primo fino a questo compreso.
+    media: mediaPonderata(ordinati.slice(0, i + 1), valoreLode),
+  }));
+}
+
+// Divide gli esami per anno di corso e restituisce un elenco di gruppi, ognuno
+// con i suoi esami in ordine di data. Gli anni senza esami non compaiono.
+// Il gruppo con anno null raccoglie gli esami a cui manca la data o l'anno.
+function raggruppaPerAnno(esami) {
+  const gruppi = [];
+  for (const anno of [null, 1, 2, 3, 4, 5, 6]) {
+    const delGruppo = esami.filter((esame) => {
+      const completo = esame.data && esame.anno;
+      return anno === null ? !completo : completo && esame.anno === anno;
+    });
+    if (delGruppo.length > 0) {
+      gruppi.push({ anno: anno, esami: ordinaPerData(delGruppo) });
+    }
+  }
+  return gruppi;
+}
+
+// Controlla che il testo sia una data esistente, scritta come "2026-01-20".
+// Un giorno che non esiste (30 febbraio) dà una data non valida oppure spostata
+// in avanti: riscrivendola e confrontandola con l'originale ce ne accorgiamo.
+function dataValida(testo) {
+  if (typeof testo !== "string") return false;
+  const data = new Date(`${testo}T00:00:00Z`);
+  return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === testo;
+}
+
 // Controlla un esame e restituisce l'elenco degli errori trovati.
 // Se l'elenco è vuoto, l'esame è valido.
-function validaEsame(esame) {
+// "permettiMancanti" serve quando si importa un file: gli esami inseriti prima
+// che esistessero data e anno non li hanno, ma vanno accettati lo stesso.
+function validaEsame(esame, permettiMancanti = false) {
   const errori = [];
 
-  if (esame.nome.trim() === "") {
+  const dataAssente = permettiMancanti && esame.data === null;
+  if (!dataAssente && !dataValida(esame.data)) {
+    errori.push("Inserisci una data valida.");
+  }
+  const annoAssente = permettiMancanti && esame.anno === null;
+  if (!annoAssente && (!Number.isInteger(esame.anno) || esame.anno < 1 || esame.anno > 6)) {
+    errori.push("Scegli l'anno di corso, da 1 a 6.");
+  }
+
+  if (typeof esame.nome !== "string" || esame.nome.trim() === "") {
     errori.push("Scrivi il nome dell'esame.");
   }
   if (!Number.isInteger(esame.cfu) || esame.cfu <= 0) {
@@ -138,6 +200,46 @@ function validaObiettivo(obiettivo, valoreLode) {
   return errori;
 }
 
+// Controlla il contenuto di un file importato. A differenza del modulo, un file
+// può contenere qualsiasi cosa: prima di usare un valore ne verifichiamo il tipo.
+function validaDatiImportati(dati) {
+  if (dati === null || typeof dati !== "object" || dati.versione !== 1 || !Array.isArray(dati.esami)) {
+    return ["Il file non contiene una carriera esportata da questa app."];
+  }
+
+  const errori = [];
+  dati.esami.forEach((esame, i) => {
+    const posizione = `Esame numero ${i + 1}`;
+    if (esame === null || typeof esame !== "object") {
+      errori.push(`${posizione}: dati non leggibili.`);
+      return;
+    }
+    if (esame.tipo !== "voto" && esame.tipo !== "idoneita") {
+      errori.push(`${posizione}: tipo non riconosciuto.`);
+    }
+    if (typeof esame.lode !== "boolean") {
+      errori.push(`${posizione}: lode non riconosciuta.`);
+    }
+    // "?? null": un campo assente viene trattato come vuoto.
+    const completo = { ...esame, data: esame.data ?? null, anno: esame.anno ?? null };
+    for (const errore of validaEsame(completo, true)) {
+      errori.push(`${posizione}: ${errore}`);
+    }
+  });
+
+  errori.push(...validaImpostazioni(dati.impostazioni ?? {}));
+
+  // L'obiettivo può essere vuoto, ma se c'è deve essere un numero.
+  const { media = null, cfu = null } = dati.obiettivo ?? {};
+  for (const valore of [media, cfu]) {
+    if (valore !== null && !Number.isFinite(valore)) {
+      errori.push("L'obiettivo contiene un valore che non è un numero.");
+    }
+  }
+
+  return errori;
+}
+
 // Nel browser le funzioni qui sopra sono già visibili agli altri script.
 // Node.js (che usiamo per i test) vuole invece un elenco di ciò che il file
 // mette a disposizione. "module" esiste solo in Node, quindi prima controlliamo.
@@ -154,5 +256,9 @@ if (typeof module !== "undefined") {
     mediaFinale,
     votoNecessario,
     validaObiettivo,
+    ordinaPerData,
+    andamento,
+    raggruppaPerAnno,
+    validaDatiImportati,
   };
 }

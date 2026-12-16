@@ -6,9 +6,9 @@ const assert = require("node:assert/strict");
 const calcoli = require("../js/calcoli.js");
 
 // Esami di esempio, usati in più test.
-const analisi = { nome: "Analisi 1", cfu: 9, tipo: "voto", voto: 30, lode: true };
-const fisica = { nome: "Fisica", cfu: 6, tipo: "voto", voto: 24, lode: false };
-const inglese = { nome: "Inglese", cfu: 3, tipo: "idoneita", voto: null, lode: false };
+const analisi = { nome: "Analisi 1", cfu: 9, tipo: "voto", voto: 30, lode: true, data: "2026-06-20", anno: 1 };
+const fisica = { nome: "Fisica", cfu: 6, tipo: "voto", voto: 24, lode: false, data: "2026-01-20", anno: 2 };
+const inglese = { nome: "Inglese", cfu: 3, tipo: "idoneita", voto: null, lode: false, data: "2026-02-10", anno: 1 };
 const esami = [analisi, fisica, inglese];
 
 // I computer rappresentano i decimali con piccolissimi errori (0.1 + 0.2 non fa
@@ -79,6 +79,14 @@ test("gli esami sbagliati vengono rifiutati", () => {
     { ...fisica, voto: 31 },
     { ...fisica, voto: 24.5 },
     { ...fisica, voto: 29, lode: true },
+    { ...fisica, nome: 42 },
+    { ...fisica, data: "" },
+    { ...fisica, data: null },
+    { ...fisica, data: "2026-02-30" }, // il 30 febbraio non esiste
+    { ...fisica, data: "20/01/2026" },
+    { ...fisica, anno: 0 },
+    { ...fisica, anno: 7 },
+    { ...fisica, anno: null },
   ];
   for (const esame of sbagliati) {
     assert.equal(calcoli.validaEsame(esame).length, 1);
@@ -135,4 +143,42 @@ test("controllo dell'obiettivo", () => {
   assert.equal(calcoli.validaObiettivo({ media: 17, cfu: 30 }, 30).length, 1);
   assert.equal(calcoli.validaObiettivo({ media: 28, cfu: 0 }, 30).length, 1);
   assert.equal(calcoli.validaObiettivo({ media: NaN, cfu: 1.5 }, 30).length, 2);
+});
+
+// --- Andamento e anni di corso ---
+
+test("l'andamento segue le date, non l'ordine di inserimento", () => {
+  const punti = calcoli.andamento(esami, 30); // Fisica è di gennaio, Analisi di giugno
+  assert.deepEqual(punti.map((punto) => punto.esame.nome), ["Fisica", "Analisi 1"]);
+  assert.deepEqual(punti.map((punto) => punto.valore), [24, 30]);
+  quasiUguale(punti[0].media, 24);
+  quasiUguale(punti[1].media, 27.6);
+});
+
+test("l'andamento usa il valore della lode", () => {
+  const ultimo = calcoli.andamento(esami, 32)[1];
+  assert.equal(ultimo.valore, 32);
+  quasiUguale(ultimo.media, 28.8);
+});
+
+test("l'andamento esclude idoneità ed esami senza data", () => {
+  const { data, ...senzaData } = fisica; // copia di fisica senza il campo data
+  assert.deepEqual(calcoli.andamento([inglese, senzaData], 30), []);
+});
+
+test("con la stessa data resta l'ordine di inserimento", () => {
+  const altro = { ...analisi, nome: "Altro", data: fisica.data };
+  const nomi = (lista) => calcoli.ordinaPerData(lista).map((esame) => esame.nome);
+  assert.deepEqual(nomi([fisica, altro]), ["Fisica", "Altro"]);
+  assert.deepEqual(nomi([altro, fisica]), ["Altro", "Fisica"]);
+});
+
+test("gli esami sono divisi per anno e ordinati per data", () => {
+  const { anno, ...senzaAnno } = { ...fisica, nome: "Vecchio" };
+  const gruppi = calcoli.raggruppaPerAnno([...esami, senzaAnno]);
+  assert.deepEqual(
+    gruppi.map((gruppo) => [gruppo.anno, gruppo.esami.map((esame) => esame.nome)]),
+    [[null, ["Vecchio"]], [1, ["Inglese", "Analisi 1"]], [2, ["Fisica"]]]
+  );
+  assert.deepEqual(calcoli.raggruppaPerAnno([]), []);
 });
