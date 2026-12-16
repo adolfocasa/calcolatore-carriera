@@ -1,0 +1,247 @@
+/* Colori usati in tutta la pagina: per cambiarli basta modificarli qui. */
+:root {
+  --sfondo: #f3f6f5;
+  --superficie: #ffffff;
+  --testo: #17262b;
+  --testo-tenue: #55666c;
+  --bordo: #ccd6d6;
+  --accento: #14525a;
+  --errore: #a3271f;
+}
+
+/* Larghezza e altezza comprendono anche bordo e spazio interno. */
+* {
+  box-sizing: border-box;
+}
+
+/* Gli elementi con l'attributo "hidden" devono sparire sempre,
+   anche se un'altra regola imposta un "display" diverso. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--sfondo);
+  color: var(--testo);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+
+h2 {
+  margin: 2.25rem 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+/* --- Riepilogo --- */
+.riepilogo {
+  padding: 1.25rem;
+  border-radius: 10px;
+  background: var(--accento);
+  color: #ffffff;
+}
+
+/* Griglia a 2 colonne sul telefono, 4 sugli schermi più larghi (in fondo). */
+.riepilogo dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 0;
+}
+
+.riepilogo dt {
+  font-size: 0.9rem;
+}
+
+.riepilogo dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums; /* cifre tutte della stessa larghezza */
+}
+
+/* La base di laurea occupa tutta la riga ed è più grande. */
+.riepilogo .principale {
+  grid-column: 1 / -1;
+}
+
+.riepilogo .principale dd {
+  font-size: 3rem;
+  line-height: 1.15;
+}
+
+.riepilogo small {
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+
+/* --- Moduli --- */
+form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  border: 1px solid var(--bordo);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+
+.campo-largo {
+  grid-column: 1 / -1;
+}
+
+.campo label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.9rem;
+}
+
+/* 1rem (16px) evita che l'iPhone ingrandisca la pagina toccando un campo. */
+.campo input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #82949a;
+  border-radius: 6px;
+  background: var(--superficie);
+  color: inherit;
+  font: inherit;
+}
+
+.casella {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.casella input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--accento);
+}
+
+/* Testo più chiaro quando la casella della lode non è utilizzabile. */
+.casella:has(input:disabled) {
+  color: var(--testo-tenue);
+}
+
+.nota {
+  margin: 0;
+  color: var(--testo-tenue);
+  font-size: 0.9rem;
+}
+
+.errori {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--errore);
+}
+
+p.errori {
+  margin-top: 1rem;
+}
+
+/* --- Pulsanti --- */
+.pulsanti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* Almeno 2.75rem (44px) di altezza: comodi da toccare con il dito. */
+button {
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+  background: var(--superficie);
+  color: var(--accento);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--accento);
+}
+
+button.primario {
+  border-color: var(--accento);
+  background: var(--accento);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+button.elimina {
+  color: var(--errore);
+}
+
+/* Contorno visibile per chi si muove con la tastiera. */
+:focus-visible {
+  outline: 3px solid #d98e04;
+  outline-offset: 2px;
+}
+
+/* --- Lista degli esami --- */
+#lista-vuota {
+  margin: 0;
+  color: var(--testo-tenue);
+}
+
+#lista-esami {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#lista-esami li {
+  display: flex;
+  flex-wrap: wrap; /* sul telefono i pulsanti vanno a capo */
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--bordo);
+}
+
+.esame-testo {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.esame-nome {
+  font-weight: 600;
+  overflow-wrap: anywhere; /* manda a capo anche i nomi lunghissimi */
+}
+
+.esame-cfu {
+  color: var(--testo-tenue);
+  font-size: 0.9rem;
+}
+
+.esame-voto {
+  min-width: 5rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* --- Schermi più larghi di un telefono --- */
+@media (min-width: 40rem) {
+  .riepilogo dl {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

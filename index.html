@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <!-- Adatta la pagina alla larghezza dello schermo del telefono -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calcolatore carriera universitaria</title>
+  <link rel="stylesheet" href="stile.css">
+</head>
+<body>
+  <main>
+    <h1>La mia carriera</h1>
+
+    <!-- RIEPILOGO: i trattini vengono sostituiti dai valori in app.js -->
+    <section class="riepilogo" aria-label="Riepilogo">
+      <dl>
+        <div class="principale">
+          <dt>Base di laurea</dt>
+          <dd><span id="base-laurea">–</span> <small>/ 110</small></dd>
+        </div>
+        <div>
+          <dt>Media ponderata</dt>
+          <dd id="media-ponderata">–</dd>
+        </div>
+        <div>
+          <dt>Media aritmetica</dt>
+          <dd id="media-aritmetica">–</dd>
+        </div>
+        <div>
+          <dt>CFU totali</dt>
+          <dd id="cfu-totali">0</dd>
+        </div>
+        <div>
+          <dt>CFU mancanti</dt>
+          <dd id="cfu-mancanti">–</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Avviso mostrato solo se il browser non riesce a salvare -->
+    <p id="avviso-salvataggio" class="errori" role="alert" hidden>
+      Il browser non riesce a salvare i dati: chiudendo la pagina andranno persi.
+    </p>
+
+    <!-- MODULO: serve sia per aggiungere sia per modificare un esame.
+         "novalidate" disattiva i messaggi del browser: usiamo i nostri. -->
+    <section>
+      <h2 id="titolo-modulo">Aggiungi un esame</h2>
+      <form id="modulo-esame" novalidate>
+        <div class="campo campo-largo">
+          <label for="nome">Nome</label>
+          <input id="nome" type="text" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label for="cfu">CFU</label>
+          <input id="cfu" type="number" inputmode="numeric" min="1" step="1">
+        </div>
+        <div class="campo" id="campo-voto">
+          <label for="voto">Voto (18–30)</label>
+          <input id="voto" type="number" inputmode="numeric" min="18" max="30" step="1">
+        </div>
+        <label class="casella">
+          <input id="idoneita" type="checkbox"> Idoneità (senza voto)
+        </label>
+        <label class="casella" id="campo-lode">
+          <input id="lode" type="checkbox" disabled> Lode (solo con 30)
+        </label>
+
+        <ul id="errori-esame" class="errori campo-largo" role="alert" hidden></ul>
+
+        <div class="pulsanti campo-largo">
+          <button type="submit" id="pulsante-salva" class="primario">Aggiungi esame</button>
+          <button type="button" id="pulsante-annulla" hidden>Annulla</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- LISTA: le righe vengono create in app.js -->
+    <section>
+      <h2>Esami</h2>
+      <p id="lista-vuota">Non hai ancora inserito esami. Aggiungi il primo dal modulo qui sopra.</p>
+      <ul id="lista-esami"></ul>
+    </section>
+
+    <!-- IMPOSTAZIONI: si applicano appena si cambia un valore -->
+    <section>
+      <h2>Impostazioni</h2>
+      <form id="modulo-impostazioni" novalidate>
+        <div class="campo">
+          <label for="valore-lode">Valore della lode</label>
+          <input id="valore-lode" type="number" inputmode="decimal" min="30" step="any">
+        </div>
+        <div class="campo">
+          <label for="obiettivo-cfu">Obiettivo CFU</label>
+          <input id="obiettivo-cfu" type="number" inputmode="numeric" min="1" step="1">
+        </div>
+        <p class="nota campo-largo">Quanto vale 30 e lode nella media dipende dall'ateneo: controlla il regolamento del tuo corso.</p>
+        <ul id="errori-impostazioni" class="errori campo-largo" role="alert" hidden></ul>
+      </form>
+    </section>
+  </main>
+
+  <!-- L'ordine conta: app.js usa le funzioni degli altri due file -->
+  <script src="js/calcoli.js"></script>
+  <script src="js/archivio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

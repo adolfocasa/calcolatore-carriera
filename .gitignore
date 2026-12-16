@@ -1,0 +1,16 @@
+# File che git deve ignorare, perché non fanno parte del progetto
+
+# File creati automaticamente da macOS
+.DS_Store
+
+# Impostazioni personali degli editor e di Claude Code
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# Librerie e log di Node.js (oggi non ne usiamo, ma è bene non salvarli mai)
+node_modules/
+*.log
+
+# File con eventuali dati segreti
+.env
